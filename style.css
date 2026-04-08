@@ -1,0 +1,190 @@
+/* 禅意围棋 - 视觉风格设计 */
+
+:root {
+    --bg-color: #f4f1ea; /* 浅米色，保护视力 */
+    --board-color: #e3c18d; /* 木质感棋盘色 */
+    --text-color: #333;
+    --black-stone: #1a1a1a;
+    --white-stone: #ffffff;
+    --accent-color: #8b4513; /* 深棕色，用于按钮 */
+    --danger-color: #d9534f;
+}
+
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-color);
+    font-family: "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 800px;
+}
+
+#status-panel {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    padding: 20px;
+    font-size: 24px; /* 大字体 */
+    font-weight: bold;
+}
+
+.score-item {
+    padding: 10px 20px;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+#go-board {
+    background-color: var(--board-color);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    cursor: pointer;
+    max-width: 95vw;
+    max-height: 70vh;
+}
+
+#controls {
+    display: flex;
+    gap: 15px;
+    padding: 20px;
+    width: 100%;
+    justify-content: center;
+}
+
+.control-btn {
+    padding: 15px 30px;
+    font-size: 20px;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    background-color: var(--accent-color);
+    color: white;
+    cursor: pointer;
+    transition: transform 0.1s, background-color 0.2s;
+}
+
+.control-btn:active {
+    transform: scale(0.95);
+}
+
+.difficulty-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    color: var(--text-color);
+    background: rgba(255, 255, 255, 0.5);
+    padding: 5px 15px;
+    border-radius: 8px;
+}
+
+.select-style {
+    padding: 5px;
+    font-size: 16px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+}
+
+/* 弹窗样式 */
+#modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+#result-modal {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    max-width: 80%;
+}
+
+#result-modal h2 {
+    font-size: 36px;
+    margin-top: 0;
+}
+
+#result-modal p {
+    font-size: 24px;
+}
+
+#restart-modal-btn {
+    padding: 15px 40px;
+    font-size: 24px;
+    background: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* 称号面板 */
+#title-panel {
+    text-align: center;
+    padding: 15px;
+    width: 100%;
+}
+
+.title-badge {
+    font-size: 28px;
+    font-weight: bold;
+    color: #b8860b;
+    background: linear-gradient(135deg, #fff8dc 0%, #faebd7 100%);
+    padding: 12px 30px;
+    border-radius: 25px;
+    display: inline-block;
+    box-shadow: 0 4px 15px rgba(184, 134, 11, 0.3);
+    border: 2px solid #daa520;
+}
+
+.progress-info {
+    font-size: 16px;
+    color: #666;
+    margin-top: 8px;
+}
+
+/* 统计面板 */
+#stats-panel {
+    display: flex;
+    gap: 30px;
+    padding: 12px 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    font-size: 18px;
+}
+
+#stats-panel strong {
+    color: var(--accent-color);
+}

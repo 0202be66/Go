@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>禅意围棋 - 经典版</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="status-panel">
+            <div class="score-item">黑棋: <span id="black-score">0</span></div>
+            <div class="score-item">白棋: <span id="white-score">0</span></div>
+        </div>
+
+        <canvas id="go-board"></canvas>
+
+        <!-- 称号显示 -->
+        <div id="title-panel">
+            <div id="current-title" class="title-badge">无名小卒</div>
+            <div id="next-title-progress" class="progress-info"></div>
+        </div>
+
+        <!-- 统计面板 -->
+        <div id="stats-panel">
+            <span>总场次：<strong id="stat-total">0</strong></span>
+            <span>胜率：<strong id="stat-winrate">0%</strong></span>
+            <span>连胜：<strong id="stat-streak">0</strong></span>
+        </div>
+
+        <div id="controls">
+            <button id="pass-btn" class="control-btn">跳过 (Pass)</button>
+            <button id="resign-btn" class="control-btn danger">认输 (Resign)</button>
+            <button id="undo-btn" class="control-btn">悔棋</button>
+            <div class="difficulty-selector">
+                难度:
+                <select id="difficulty-select" class="select-style">
+                    <option value="easy">简单</option>
+                    <option value="medium" selected>普通</option>
+                    <option value="hard">困难</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:10px">
+                <button id="save-btn" class="control-btn save">💾 保存</button>
+                <button id="load-btn" class="control-btn load">📂 加载</button>
+            </div>
+            <button id="reset-btn" class="control-btn">重新开始</button>
+        </div>
+    </div>
+
+    <div id="modal-overlay" class="hidden">
+        <div id="result-modal">
+            <h2 id="winner-text">黑棋获胜!</h2>
+            <p id="game-summary"></p>
+            <button id="restart-modal-btn">再来一局</button>
+        </div>
+    </div>
+
+    <script src="engine.js"></script>
+    <script src="ai.js"></script>
+    <script src="renderer.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

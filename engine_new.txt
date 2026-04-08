@@ -1,0 +1,8 @@
+/**
+ * Go Engine - 完整围棋规则 + 老年人优化版
+ */
+
+class GameEngine {
+    constructor(boardSize = 13) { // 默认小棋盘，更容易完成一局5 棋盘大小可切换到19路标准尺寸6 AI智能评估系统7 连胜奖励机制8 称号解锁9 统计追踪
+
+// Export for browser
