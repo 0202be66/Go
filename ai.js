@@ -1,40 +1,55 @@
 /**
  * Go AI - Enhanced Heuristic Intelligence with Difficulty Levels
+ * (Pure logic, no DOM dependencies - compatible with Web Worker)
  */
 
 class GoAI {
-    constructor(engine, difficulty = 'medium') {
+    constructor(engine, level = 5) {
         this.engine = engine;
         this.size = engine.size;
-        this.difficulty = difficulty; // easy, medium, hard
+        this.level = level;
 
-        // Difficulty configuration
-        this.config = {
-            easy: { randomRate: 0.3, considerDefense: false },
-            medium: { randomRate: 0.15, considerDefense: true },
-            hard: { randomRate: 0.05, considerDefense: true }
-        }[difficulty];
+        this.config = this._getConfigForLevel(level);
     }
 
-    /** Get best move with optional randomness based on difficulty */
+    /** 根据级别获取配置 */
+    _getConfigForLevel(level) {
+        // 级别 1-10，randomRate 从高到低，topN 从多到少
+        const randomRate = Math.max(0.01, 0.4 - level * 0.04);
+        const topN = Math.max(1, 16 - Math.floor(level * 1.5));
+        const considerDefense = level >= 3;
+        const deepSearch = level >= 7;
+
+        return { randomRate, considerDefense, topN, deepSearch, level };
+    }
+
+    /** 切换难度 */
+    setDifficulty(level) {
+        this.level = level;
+        this.config = this._getConfigForLevel(level);
+    }
+
+    /** Get best move */
     getBestMove() {
         const candidates = [];
 
         for (let i = 0; i < this.engine.board.length; i++) {
             if (this.engine.board[i] === 0) {
                 const score = this.evaluatePosition(i);
-                candidates.push({ index: i, score: score });
+                if (score > -500) { // 过滤明显非法的位置
+                    candidates.push({ index: i, score });
+                }
             }
         }
 
-        // Sort by score descending
         candidates.sort((a, b) => b.score - a.score);
 
         if (candidates.length === 0) return null;
 
-        // Add some randomness based on difficulty
+        // 按难度从 Top-N 中随机选
         if (Math.random() < this.config.randomRate) {
-            const randomIdx = Math.floor(Math.random() * Math.min(10, candidates.length));
+            const topN = Math.min(this.config.topN, candidates.length);
+            const randomIdx = Math.floor(Math.random() * topN);
             return candidates[randomIdx].index;
         }
 
@@ -48,65 +63,52 @@ class GoAI {
         const me = this.engine.currentPlayer;
         const totalStones = this.countTotalStones();
 
-        // 1. Positional Weight (Corner > Edge > Center) - stronger in early game
+        // 1. 位置权重
         const isCorner = (r === 0 || r === this.size - 1) && (c === 0 || c === this.size - 1);
-        const isEdge = (r === 0 || r === this.size - 1 || c === 0 || c === this.size - 1);
+        const isEdge = r === 0 || r === this.size - 1 || c === 0 || c === this.size - 1;
         const isHoshi = this.isStarPoint(r, c);
 
         if (totalStones < 30) {
-            // Early game: prioritize corners and star points
-            if (isCorner) score += 60;
-            else if (isHoshi) score += 45;
-            else if (isEdge) score += 25;
-            else score += 10;
+            if (isCorner)      score += 60;
+            else if (isHoshi)  score += 45;
+            else if (isEdge)   score += 25;
+            else               score += 10;
         } else {
-            // Mid/late game: more balanced
-            if (isCorner) score += 30;
-            else if (isHoshi) score += 20;
-            else if (isEdge) score += 15;
-            else score += 5;
+            if (isCorner)      score += 30;
+            else if (isHoshi)  score += 20;
+            else if (isEdge)   score += 15;
+            else               score += 5;
         }
 
-        // 2. Capture Logic - highest priority!
+        // 2. 提子优先级（最高权重）
         const captureBonus = this.evaluateCapturePotential(idx, opponent);
         score += captureBonus;
 
-        // 3. Defense - check if we're in atari and need to escape
+        // 3. 防守
         if (this.config.considerDefense) {
-            const defenseBonus = this.evaluateDefenseNeed(idx, me);
-            score += defenseBonus;
+            score += this.evaluateDefenseNeed(idx, me);
         }
 
-        // 4. Connectivity bonus
+        // 4. 连接性
         const adjacentOwn = this.countAdjacentStones(idx, me);
-        score += adjacentOwn * 15; // Strong connectivity bonus
+        score += adjacentOwn * 15;
+        if (adjacentOwn >= 2) score += 20;
 
-        // 5. Territory building - prefer moves that create enclosed space
-        if (adjacentOwn >= 2) {
-            score += 20; // Building territory/shape
-        }
-
-        // 6. Threat detection - is opponent about to capture?
+        // 5. 威胁响应
         const adjacentOpponent = this.countAdjacentStones(idx, opponent);
-        if (adjacentOpponent > 0 && totalStones > 10) {
-            score += 8; // Respond to nearby threats
-        }
+        if (adjacentOpponent > 0 && totalStones > 10) score += 8;
 
-        // 7. Suicide Prevention
-        if (!this.isMoveLegal(idx)) {
-            score -= 1000;
-        }
+        // 6. 自杀禁手过滤
+        if (!this.isMoveLegal(idx)) score -= 1000;
 
         return score;
     }
 
-    /** Check if position is a star point (hoshi) */
     isStarPoint(r, c) {
         const hoshiPositions = [3, 9, 15];
         return hoshiPositions.includes(r) && hoshiPositions.includes(c);
     }
 
-    /** Count total stones on board */
     countTotalStones() {
         let count = 0;
         for (let i = 0; i < this.engine.board.length; i++) {
@@ -115,7 +117,6 @@ class GoAI {
         return count;
     }
 
-    /** Count adjacent stones of given color */
     countAdjacentStones(idx, color) {
         let count = 0;
         const [r, c] = this.engine.getCoords(idx);
@@ -125,7 +126,6 @@ class GoAI {
         return count;
     }
 
-    /** Evaluate capture potential at position */
     evaluateCapturePotential(idx, opponent) {
         const [r, c] = this.engine.getCoords(idx);
         let totalBonus = 0;
@@ -136,10 +136,8 @@ class GoAI {
                 const libertiesAfter = this.countLibertiesAfterMove(idx, oppGroup);
 
                 if (libertiesAfter === 0) {
-                    // Capture! Bonus scales with group size
                     totalBonus += 100 + oppGroup.length * 10;
                 } else if (libertiesAfter === 1) {
-                    // Put in atari - good follow-up potential
                     totalBonus += 30;
                 }
             }
@@ -148,36 +146,31 @@ class GoAI {
         return totalBonus;
     }
 
-    /** Evaluate if we need defense at this position */
     evaluateDefenseNeed(idx, myColor) {
         const [r, c] = this.engine.getCoords(idx);
         let maxDefenseBonus = 0;
 
-        // Check each adjacent friendly group
         for (const nIdx of this.engine.getNeighbors(r, c)) {
             if (this.engine.board[nIdx] === myColor) {
                 const myGroup = this.engine.getGroup(nIdx);
                 const currentLiberties = this.engine.countLiberties(myGroup).size;
 
-                // If group is in atari, moving adjacent to it might save it
-                if (currentLiberties === 1) {
-                    maxDefenseBonus = Math.max(maxDefenseBonus, 80); // High priority to escape!
-                } else if (currentLiberties === 2) {
-                    maxDefenseBonus = Math.max(maxDefenseBonus, 25); // Moderate defense
-                }
+                if (currentLiberties === 1)      maxDefenseBonus = Math.max(maxDefenseBonus, 80);
+                else if (currentLiberties === 2) maxDefenseBonus = Math.max(maxDefenseBonus, 25);
             }
         }
 
         return maxDefenseBonus;
     }
 
-    /** Count liberties of a group after placing stone at moveIdx */
+    /** 计算在 moveIdx 落子后，group 剩余的气数 */
     countLibertiesAfterMove(moveIdx, group) {
         const seenLiberties = new Set();
 
         for (const gIdx of group) {
             const [gr, gc] = this.engine.getCoords(gIdx);
-            for (const { idx: nIdx } of this.engine.getNeighbors(gr, gc)) {
+            for (const nIdx of this.engine.getNeighbors(gr, gc)) {
+                // 排除落子位置，并且必须是空位
                 if (this.engine.board[nIdx] === 0 && nIdx !== moveIdx) {
                     seenLiberties.add(nIdx);
                 }
@@ -186,28 +179,28 @@ class GoAI {
         return seenLiberties.size;
     }
 
-    /** Check if move is legal */
+    /** 检查落子是否合法（非自杀） */
     isMoveLegal(idx) {
         const color = this.engine.currentPlayer;
         const opponent = color === 1 ? 2 : 1;
 
-        // Temporarily place stone
+        // 临时落子
         this.engine.board[idx] = color;
         const group = this.engine.getGroup(idx);
         let capturedAny = false;
 
         const [r, c] = this.engine.getCoords(idx);
-        for (const { idx: nIdx } of this.engine.getNeighbors(r, c)) {
+        for (const nIdx of this.engine.getNeighbors(r, c)) {
             if (this.engine.board[nIdx] === opponent) {
                 const oppGroup = this.engine.getGroup(nIdx);
-                if (this.engine.countLiberties(oppGroup).size === 0) capturedAny = true;
+                if (this.engine.countLiberties(oppGroup).size === 0) {
+                    capturedAny = true;
+                    break;
+                }
             }
         }
 
-        // Suicide check
         const isSuicide = !capturedAny && this.engine.countLiberties(group).size === 0;
-
-        // Undo
         this.engine.board[idx] = 0;
 
         return !isSuicide;
